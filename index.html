@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Typing Master</title>
+    <style>
+        body { background-color: #1e1e2e; color: #cdd6f4; font-family: sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .container { background: #313244; padding: 2rem; border-radius: 15px; box-shadow: 0 10px 40px rgba(0,0,0,0.4); width: 90%; max-width: 800px; text-align: center; }
+        .levels { margin-bottom: 20px; }
+        .levels button { background: #45475a; color: white; border: none; padding: 10px 20px; margin: 0 5px; border-radius: 5px; cursor: pointer; }
+        .levels button.active { background: #89b4fa; color: #1e1e2e; font-weight: bold; }
+        #quote-display { font-size: 1.3rem; margin-bottom: 20px; line-height: 1.6; min-height: 100px; text-align: left; padding: 15px; background: #181825; border-radius: 8px; word-wrap: break-word; }
+        .correct { color: #a6e3a1; }
+        .incorrect { color: #f38ba8; text-decoration: underline; background: rgba(243, 139, 168, 0.1); }
+        textarea { width: 100%; height: 120px; background: #181825; border: 2px solid #45475a; color: white; padding: 15px; font-size: 1.1rem; border-radius: 10px; resize: none; outline: none; box-sizing: border-box; }
+        .stats { display: flex; justify-content: space-around; margin-top: 20px; font-size: 1.1rem; background: #45475a; padding: 15px; border-radius: 8px; flex-wrap: wrap; gap: 10px; }
+        #progress-container { width: 100%; background: #45475a; height: 10px; margin-top: 15px; border-radius: 10px; }
+        #progress-bar { width: 0%; background: #fab387; height: 100%; border-radius: 10px; transition: 0.2s; }
+        .btn-main { margin-top: 25px; padding: 12px 30px; background: #a6e3a1; color: #11111b; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>⌨️ Pro Typing Master</h2>
+    
+    <div class="levels">
+        <button id="easy-btn" onclick="setLevel('easy')">Easy (Chota)</button>
+        <button id="medium-btn" class="active" onclick="setLevel('medium')">Medium</button>
+        <button id="hard-btn" onclick="setLevel('hard')">Hard (Bada Paragraph)</button>
+    </div>
+
+    <div id="quote-display">Loading...</div>
+    <textarea id="quote-input" autofocus placeholder="Type karna shuru karein..."></textarea>
+    
+    <div id="progress-container">
+        <div id="progress-bar"></div>
+    </div>
+
+    <div class="stats">
+        <span>⏱️ Time: <b id="timer">0</b>s</span>
+        <span>🚀 Speed: <b id="wpm">0</b> WPM</span>
+        <span>🎯 Accuracy: <b id="accuracy">100</b>%</span>
+        <span>🏆 Best: <b id="best-wpm">0</b></span>
+    </div>
+
+    <button class="btn-main" onclick="renderNextQuote()">Agla Paragraph</button>
+</div>
+
+<script>
+    // Local data agar API fail ho jaye
+    const localQuotes = {
+        easy: ["Coding is fun.", "Keep it simple.", "Focus on logic.", "Learn every day.", "Type fast now."],
+        medium: [
+            "Success is not final, failure is not fatal: it is the courage to continue that counts.",
+            "Technology is best when it brings people together and makes life easier.",
+            "Programming isn't about what you know; it's about what you can figure out."
+        ],
+        hard: [
+            "The beautiful thing about learning is that nobody can take it away from you. Practice typing every single day to improve your muscle memory and speed. Consistency is the only secret to becoming a master in any field, especially in software development where things change rapidly.",
+            "In the world of web development, HTML provides the structure, CSS adds the beauty, and JavaScript brings the functionality. To build a great application, you must understand how these three core technologies work together in perfect harmony within the browser environment."
+        ]
+    };
+
+    const quoteDisplay = document.getElementById('quote-display');
+    const quoteInput = document.getElementById('quote-input');
+    const timerElement = document.getElementById('timer');
+    const wpmElement = document.getElementById('wpm');
+    const accuracyElement = document.getElementById('accuracy');
+    const bestWpmElement = document.getElementById('best-wpm');
+    const progressBar = document.getElementById('progress-bar');
+
+    let timer = 0, interval = null, currentLevel = 'medium';
+
+    function setLevel(level) {
+        currentLevel = level;
+        document.querySelectorAll('.levels button').forEach(b => b.classList.remove('active'));
+        document.getElementById(`${level}-btn`).classList.add('active');
+        renderNextQuote();
+    }
+
+    async function renderNextQuote() {
+        // Randomly select from local data first for speed
+        const quotes = localQuotes[currentLevel];
+        const randomQuote = quotes[Math.floor(Math.random() * quotes.length)];
+        
+        quoteDisplay.innerHTML = '';
+        randomQuote.split('').forEach(char => {
+            const span = document.createElement('span');
+            span.innerText = char;
+            quoteDisplay.appendChild(span);
+        });
+
+        quoteInput.value = null;
+        quoteInput.focus();
+        resetStats();
+    }
+
+    function resetStats() {
+        clearInterval(interval);
+        timer = 0; interval = null;
+        timerElement.innerText = 0; wpmElement.innerText = 0;
+        accuracyElement.innerText = 100; progressBar.style.width = "0%";
+        bestWpmElement.innerText = localStorage.getItem('bestWPM') || 0;
+    }
+
+    quoteInput.addEventListener('input', () => {
+        const arrayQuote = quoteDisplay.querySelectorAll('span');
+        const arrayValue = quoteInput.value.split('');
+        let errors = 0;
+
+        if (!interval && arrayValue.length > 0) {
+            interval = setInterval(() => { timer++; timerElement.innerText = timer; }, 1000);
+        }
+
+        arrayQuote.forEach((span, i) => {
+            const char = arrayValue[i];
+            if (char == null) { span.className = ''; }
+            else if (char === span.innerText) { span.className = 'correct'; }
+            else { span.className = 'incorrect'; errors++; }
+        });
+
+        progressBar.style.width = (arrayValue.length / arrayQuote.length * 100) + "%";
+        let acc = Math.round(((arrayValue.length - errors) / arrayValue.length) * 100);
+        accuracyElement.innerText = acc >= 0 ? acc : 0;
+
+        if (arrayValue.length === arrayQuote.length) {
+            clearInterval(interval);
+            let words = quoteDisplay.innerText.trim().split(/\s+/).length;
+            let wpm = Math.round(words / (timer / 60)) || 0;
+            wpmElement.innerText = wpm;
+            if(wpm > (localStorage.getItem('bestWPM') || 0)) localStorage.setItem('bestWPM', wpm);
+            setTimeout(() => { alert("Done!"); renderNextQuote(); }, 500);
+        }
+    });
+
+    renderNextQuote();
+</script>
+</body>
+  </html>
+          
